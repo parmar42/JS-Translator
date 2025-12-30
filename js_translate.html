@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JS → Plain English Translator</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; }
+    textarea { width: 100%; height: 200px; }
+    button { margin-top: 1rem; padding: 0.5rem 1rem; }
+    pre { background: #f4f4f4; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>JavaScript → Plain English Translator</h1>
+  <p>Paste your JavaScript code below and click "Translate".</p>
+
+  <textarea id="codeInput">// Example code
+function add(a, b) {
+  return a + b;
+}
+
+const total = add(5, 3);
+</textarea>
+  <br>
+  <button onclick="translate()">Translate</button>
+
+  <h2>Plain English Output:</h2>
+  <pre id="output"></pre>
+
+  <!-- Esprima parser from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/esprima/dist/esprima.js"></script>
+  <script>
+    function explainNode(node) {
+      switch (node.type) {
+        case 'FunctionDeclaration':
+          return `This defines a function called "${node.id.name}" that takes ${node.params.length} parameter(s).`;
+        case 'VariableDeclaration':
+          return `This declares ${node.declarations.length} variable(s) using "${node.kind}".`;
+        case 'ReturnStatement':
+          return `This returns a value from the function.`;
+        case 'IfStatement':
+          return `This checks a condition and runs code if it's true.`;
+        case 'ForStatement':
+          return `This loops through values using a for loop.`;
+        case 'ExpressionStatement':
+          if (node.expression.type === 'CallExpression') {
+            return `This calls the function "${node.expression.callee.name}" with ${node.expression.arguments.length} argument(s).`;
+          }
+          return `This executes an expression.`;
+        default:
+          return `This is a ${node.type}.`;
+      }
+    }
+
+    function walkAST(ast) {
+      let explanations = [];
+      for (const node of ast.body) {
+        explanations.push(explainNode(node));
+        if (node.body && node.body.body) {
+          for (const child of node.body.body) {
+            explanations.push(explainNode(child));
+          }
+        }
+      }
+      return explanations;
+    }
+
+    function translate() {
+      const code = document.getElementById('codeInput').value;
+      try {
+        const ast = esprima.parseScript(code);
+        const explanations = walkAST(ast);
+        document.getElementById('output').textContent = explanations.join("\n");
+      } catch (err) {
+        document.getElementById('output').textContent = "❌ Error parsing code: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
